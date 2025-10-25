@@ -1,0 +1,11 @@
+{
+  "project_title":"Neighborhood Tree Planting",
+  "project_description":"Plant 10 native trees in Willow Park to increase shade and community greenery.",
+  "location":"Willow Park, Springfield",
+  "preferred_date_range":{"start":"2025-11-01","end":"2025-11-08"},
+  "expected_scale":"small (5-15 volunteers)",
+  "granularity":"medium",
+  "constraints":{"budget_usd":200,"equipment_available":["shovels","gloves"],"time_per_volunteer_hours":4},
+  "language":"en",
+  "timezone":"America/Los_Angeles"
+}

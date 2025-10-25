@@ -1,0 +1,61 @@
+.menubarContainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #f2f2f2;
+    padding: 10px 20px;
+    border-bottom: 1px solid #ddd;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+}
+
+/* Logo / left image */
+.logoImage {
+    height: 40px; /* adjust as needed */
+    width: auto;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.logoImage:hover {
+    transform: scale(1.05);
+}
+
+/* Center navigation */
+.nav {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 20px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.nav li a {
+    text-decoration: none;
+    color: #333;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.nav li a:hover {
+    color: #007bff;
+}
+
+/* Right login link */
+.login a {
+    text-decoration: none;
+    color: #333;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.login a:hover {
+    color: #007bff;
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import promptLLM from '../backend/llm';
 import getSentiment from '../backend/sentiment';
 import { supabase } from '../utils/supabase';
@@ -11,11 +11,16 @@ import logo from '../assets/images/fun_logo.png'
 import flowchartPromptConstructor from '../backend/flowchartPromptConstructor'
 import {assignReliability} from "../utils/assignReliability"
 
+import overlay from "../assets/images/bglogo.png";
+
 import ReactFlow from 'reactflow';
 import 'reactflow/dist/style.css';
 
 
 function Home() {
+
+
+
   const [message, setMessage] = useState('I love volunteering');
   const [LLMPrompt, setLLMPrompt] = useState('');
   const [sentiment, setSentiment] = useState(null);
@@ -112,9 +117,6 @@ const SkeletonFlowchart = () => {
     console.log('Sentiment Value:', sentimentValue);
   };
 
-  const assignVolunteers = async() => {
-    
-  }
   const fetchLLMResponse = async (prompt) => { 
     try {
       const response = await promptLLM(prompt);
@@ -129,7 +131,54 @@ const SkeletonFlowchart = () => {
   //MAIN FUNCTION TO GENERATE FLOWCHART FROM USER INPUT
   //INPUTS --> prompt --> data pulled from database
   //OUTPUT --> setAssistantResponse --> display flowchart
+const [currentUser, setCurrentUser] = useState(null);
+const [currentId, setCurrentId] = useState(null);
+
+// Update useEffect to store the current user and fetch the corresponding volunteer ID
+useEffect(() => {
+  // Fetch the current authenticated user
+  supabase.auth.getUser().then(({ data, error }) => {
+    if (error) {
+      console.error("Error fetching current user:", error);
+    } else {
+      console.log("Current logged in user:", data?.user);
+      setCurrentUser(data?.user); // Store the user object
+
+      // If a user is logged in, fetch the corresponding volunteer ID
+      if (data?.user?.email) {
+        fetchVolunteerId(data?.user.email);
+      }
+    }
+  });
+}, []);
+
+// Function to fetch the volunteer ID from the volunteers table based on email
+const fetchVolunteerId = async (email) => {
+  try {
+    const { data, error } = await supabase
+      .from('volunteers')
+      .select('id')
+      .eq('email', email)
+      .single(); // We expect only one record based on the email
+
+    if (error) {
+      console.error('Error fetching volunteer ID:', error);
+    } else {
+      console.log('Found volunteer ID:', data?.id);
+      setCurrentId(data?.id); // Set the volunteer ID to the state
+    }
+  } catch (err) {
+    console.error('Error in fetchVolunteerId:', err);
+  }
+};
+
+console.log('Current User:', currentUser);
+console.log('Current Volunteer ID:', currentId);
+
+
+
   const generateFlowChart = async (prompt) => {
+
     setLoading(true);
     try {
       var data = {
@@ -144,7 +193,7 @@ const SkeletonFlowchart = () => {
         "timezone": timezone
       }
       
-      const FinalPrompt = flowchartPromptConstructor(data);
+      const FinalPrompt = await flowchartPromptConstructor(data);
       // console.log("FINAL PROMPT: " + FinalPrompt);
       
       //THIS IS THE MAIN RESPONSE THAT THE LLM OUTPUTS WHICH WE NEED TO STORE IN THE DB AND MAKE A FLOWCHART OUT OF
@@ -280,18 +329,61 @@ const SkeletonFlowchart = () => {
       const volunteer_count = response.total_volunteer_count;
       const expected_hours = response.total_estimated_hours;  
       console.log(group_title);
+      const tasks_and_hours = {};
+      (response.tasks || []).forEach(task => {
+        const hours = (task.estimated_minutes ?? 0) / 60;
+        tasks_and_hours[task.title] = hours;
+      });
+
       const res = await supabase
         .from("volunteer_group")
-        .insert([{ group_title, volunteer_count, expected_hours }]); //add more things to add to volunteer_group from LLM response
-      
+        .insert([{
+          group_title,
+          volunteer_count,
+          expected_hours,
+          tasks_and_hours,
+        }]);
+      // Collect all volunteer IDs from the tasks
+// Collect all volunteer names from the tasks
+let allVolunteerNames = [];
+(response.tasks || []).forEach(task => {
+  if (Array.isArray(task.assigned_volunteers)) {
+    allVolunteerNames = allVolunteerNames.concat(task.assigned_volunteers);
+  }
+});
+
+// Remove duplicates
+allVolunteerNames = [...new Set(allVolunteerNames)];
+
+console.log('All volunteer names for this group:', allVolunteerNames);
+
+// Step 1: Get volunteer IDs from the volunteers table
+const { data: volunteersData } = await supabase
+  .from('volunteers')
+  .select('id, name')
+  .in('name', allVolunteerNames);
+
+// Step 2: Map volunteer names to their IDs
+const volunteerIds = allVolunteerNames
+  .map(name => volunteersData.find(volunteer => volunteer.name === name)?.id)
+  .filter(id => id !== undefined);
+volunteerIds.push(currentId)
+console.log('Mapped volunteer IDs for this group:', volunteerIds);
+
+// Step 3: Reuse the existing `updateRes` to update volunteer IDs in the table
+updateRes = await supabase
+  .from('volunteer_group')
+  .update({ volunteer_ids: volunteerIds })  // Ensure you're updating the correct column here
+  .eq('group_title', group_title);
+
+if (updateRes.error) {
+  console.error("Failed to update volunteer_ids:", updateRes.error.message);
+} else {
+  console.log("Successfully updated volunteer_ids for group:", updateRes.data);
+}
 
 
-      if (res.error) {
-        console.error("Insert failed:", res.error.message);
-      } else {
-        console.log("Insert successful:", res.data);
-      }
-      
+
       // return(
       //   <div className="completeFlowChart">
       //     <ReactFlow
@@ -304,7 +396,7 @@ const SkeletonFlowchart = () => {
       // )
       
     } catch (err) {
-      alert(err);
+      console.log(err);
     }
   }
 
@@ -407,6 +499,7 @@ const createFlowchartData = (data) => {
     // --- Volunteer nodes ---
     const volunteerNodes = [];
     volunteers.forEach((volunteerId, j) => {
+      
       const vId = `${taskId}-vol-${j}`;
       const volunteerNode = {
         id: vId,
@@ -483,22 +576,18 @@ const createFlowchartData = (data) => {
 
   return (
     <div className='homepageBody'>
-      {/* <div>
-        <button onClick={() => assignVolunteers()}>Click to auto-assign volunteers</button> 
-        <button onClick={() => assignReliability(1)}>test button</button>
-        <button onClick={() => navigate('/chat')}>press here</button>
-      </div> */}
-       <div className="flowchartBox">
-          {loading ? <SkeletonFlowchart /> : (
-            <ReactFlow nodes={nodes} edges={edges} style={{ width: '100%', height: '1200px' }} />
-          )}
-        </div>
+      <div className="heroTextWrapper">
+        <img src={overlay} className="heroBackgroundImage" />
+        <center className='heroText'><h1>Break down any task into actionable steps</h1></center>
+        <center> <p className='subHeroText'>Task distribution, volunteer assignment, and progress checks</p></center>
+    </div>
+      
       <div className="inputBox">
         <input className="inputBoxText" type="text" placeholder='Enter task to decompose' onChange={(e) => setLLMPrompt(e.target.value)} />
         <buttom className="inputBoxButton" onClick={() => generateFlowChart(LLMPrompt)}>❃</buttom>
       </div>
       <div className="additionalInfo1">
-        <input className="additionalInfoInput" type="text" placeholder="project description" onChange={(e) => setDescription(e.target.value)} />
+        <input className="additionalInfoInput" type="text" placeholder="detailed description" onChange={(e) => setDescription(e.target.value)} />
         <input className="additionalInfoInput" type="text" placeholder="location" onChange={(e) => setLocation(e.target.value)} />
       </div>
       <h2 className="smallHeader" onClick={() => setPopupOpen(!popupOpen)}>
@@ -514,7 +603,13 @@ const createFlowchartData = (data) => {
           <input className="additionalInfoInput" type="text" placeholder="timezone" onChange={(e) => setTimezone(e.target.value)} />
         </div>
       </div>
-
+      <div className="flowchartContainer">
+        <div className="flowchartBox">
+          {loading ? <SkeletonFlowchart /> : (
+            <ReactFlow nodes={nodes} edges={edges} style={{ width: '100%', height: '80vh' }}/>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,23 @@
-export default function flowchartPromptConstructor(data) {
-    var input = {
+import { supabase } from "../utils/supabase";
+
+// async function to fetch volunteers with selected fields
+export async function getVolunteersFromDB() {
+  const { data: volunteers, error } = await supabase
+    .from('volunteers')
+    .select('name, email, phone, skills, reliability_score, completed_tasks, location');
+
+  if (error) {
+    console.error('Error fetching volunteers:', error);
+    return [];
+  }
+
+  return volunteers || [];
+}
+
+export default async function flowchartPromptConstructor(data) {
+  const volunteers = await getVolunteersFromDB();  
+  
+  var input = {
         "project_title": data.project_title,
         "project_description": data.project_description,
         "location": data.location,
@@ -8,8 +26,11 @@ export default function flowchartPromptConstructor(data) {
         "granularity": data.granularity,
         "constraints": data.constraints,
         "language": data.language,
-        "timezone": data.timezone
+        "timezone": data.timezone,
+        "volunteers": volunteers
       }
+
+    console.log(getVolunteersFromDB());
 
     const prompt = 
     `You are an AI logistics planner for community volunteer projects. 

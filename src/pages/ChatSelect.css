@@ -1,7 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap');
+
 .cards-grid {
+    font-family: 'Archivo Black', sans-serif;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-    padding: 16px;
-    width: 100vw;
+    grid-template-columns: repeat(4, minmax(200px, 1fr));
+    gap: 50px;
+    padding: 30px;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    margin-top: 8%;
 }
+
+/* Card styling */
+.group-card {
+    position: relative;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(6px);
+    box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  
+    /* Rainbow border using a pseudo-element */
+  }
+  
+  .group-card::before {
+    content: '';
+    position: absolute;
+    inset: 0; /* fill the whole parent */
+    padding: 3px; /* border thickness */
+    border-radius: 12px;
+    background: conic-gradient(
+      red, orange, yellow, green, blue, indigo, violet, red
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    pointer-events: none; /* allows clicking through */
+  }
+  
+
+.group-card:hover {
+    transform: translateY(-6px) scale(1.03);
+    box-shadow: rgba(255, 255, 255, 0.2) 0px 8px 24px;
+    
+}
+
+.group-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #fcfcfc;
+    margin-bottom: 8px;
+}
+
+.group-volunteers {
+    font-size: 0.95rem;
+    color: #d9d9d9;
+}
+

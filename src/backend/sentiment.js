@@ -4,7 +4,7 @@ async function getSentiment(message) {
     {
       method: "POST",
       headers: {
-        Authorization: "Bearer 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",
+        //Authorization: "Bearer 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",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ inputs: message }),

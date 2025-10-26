@@ -10,40 +10,52 @@ import signInImage from '../assets/images/signup-image-banner.png'
 function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [user, setUser] = useState(null);
 
   const navigate = useNavigate();
 
   // Sign-up function
-  const handleSignUp = async () => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
+  // Sign-up function
+const handleSignUp = async () => {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+  });
 
-    if (error) {
-      console.error('Error signing up:', error.message);
-      return;
-    }
+  if (error) {
+    console.error('Error signing up:', error.message);
+    return;
+  }
 
-    const user = data?.user;
-    if (!user) return;
+  const newUser = data?.user;
+  if (!newUser) return;
 
-    setUser(user);
-    console.log('User signed up:', user);
+  console.log('User signed up:', newUser);
 
-    // Insert into volunteers table
-    const { data: insertedData, error: insertError } = await supabase
-      .from('volunteers')
-      .insert([{ email: user.email }]);
+  // Insert into volunteers table
+  const { data: insertedData, error: insertError } = await supabase
+    .from('volunteers')
+    .insert([{ email: newUser.email, name }]);
 
-    console.log('Insert response:', { insertedData, insertError });
+  if (insertError) console.error('Insert failed:', insertError.message);
+  else console.log('Inserted into volunteers:', insertedData);
 
-    if (insertError) console.error('Insert failed:', insertError.message);
-    else console.log('Inserted into volunteers:', insertedData);
+  // Immediately log in the user
+  const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
+  if (loginError) {
+    console.error('Error logging in after sign up:', loginError.message);
+  } else {
+    setUser(loginData.user);
+    console.log('User logged in after sign up:', loginData.user);
     navigate('/');
-  };
+  }
+};
+
 
 
 
@@ -88,11 +100,18 @@ function SignIn() {
       {!user ? (
         <div>
           <h2>Login / Sign-Up</h2>
-          <h4>Enter your email and password below</h4>
+          <h4>Enter your email and password below<br/>(check email after for authorization link)</h4>
+          <input
+            className='primaryInput'
+            type="name"
+            placeholder="Full Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <input
             className='primaryInput'
             type="email"
-            placeholder="name@example.com"
+            placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -105,6 +124,23 @@ function SignIn() {
           />
           <button className='primaryButton' onClick={handleSignUp}>Sign Up</button>
           <button className='primaryButton' onClick={handleLogin}>Log In</button>
+          <p
+            style={{
+              textAlign: 'center',
+              width: '50%',
+              margin: '0 auto',
+              cursor: 'pointer',
+              color: 'white'
+            }}
+            onClick={() => {
+              setEmail('rentaro.noguchi@gmail.com');
+              setPassword('0rangeBanan@');
+              handleLogin();
+            }}
+          >
+            <u>log in as guest</u>
+          </p>
+
         </div>
       ) : (
         <div>

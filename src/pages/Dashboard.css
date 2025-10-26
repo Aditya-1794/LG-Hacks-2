@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap');
+.dashboard-container {
+  font-family: 'Archivo Black', sans-serif;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8%;
+  }
+
+  .volunteer-table {
+    width: 95%; /* Increased from 80% → 90% */
+    background: linear-gradient(to right, #87ceeb 0%, #4568e6 100%);
+    padding: 20px;
+
+  /* Glow effect */
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.15),
+              0 0 28px rgba(201, 201, 201, 0.2);
+  }
+  
+  h2 {
+    text-align: center;
+    margin: 20px;
+  }
+  

@@ -3,6 +3,8 @@ import { supabase } from '../utils/supabase';
 import getSentiment from '../backend/sentiment';
 import { useLocation } from 'react-router-dom';
 
+import "./chat.css"
+
 function Chat() {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -26,6 +28,12 @@ function Chat() {
     console.log('Sentiment Value:', sentimentValue);
     return sentimentValue;  
   };
+
+  useEffect(() => {
+    if (!roomIdStr) return;
+    fetchMessagesForRoom();
+  }, [roomIdStr, currentUser]);
+
 
   // On mount, fetch the current auth user
   useEffect(() => {
@@ -80,7 +88,7 @@ function Chat() {
       // Fetch volunteers for those IDs — **include email** so we can display it
       const { data: volunteersData, error: volErr } = await supabase
         .from('volunteers')
-        .select('id, email, messages')          // <-- added email here
+        .select('id, email, messages, name')          // <-- added email here
         .in('id', memberIds);
 
       if (volErr) {
@@ -202,20 +210,21 @@ function Chat() {
     <div className='homepageBody'>
       {/* Display all messages */}
       <div className='messagesBox'>
-        {messages.length === 0 && <p>No messages yet.</p>}
+        {messages.length === 0 && <p>Loading messages...</p>}
         {messages.map((msg, idx) => {
           const date = msg.timestamp ? new Date(msg.timestamp) : null;
           const dateStr = date ? date.toLocaleDateString() : '';
           const timeStr = date ? date.toLocaleTimeString() : '';
+          const myBubbleClass = msg.userEmail === currentUser?.email ? 'myBubble' : '';
           return (
-            <div key={idx}>
-              <strong>{msg.userEmail}</strong> — <span style={{ color: '#666' }}>{dateStr} {timeStr}</span>: {msg.text}
+            <div className={`messageBubble${myBubbleClass}`} key={idx}>
+              <strong>{msg.userEmail === currentUser?.email ? 'Me' : msg.userEmail}</strong> — <span style={{ color: '#666' }}>{dateStr} {timeStr}</span>:
+              <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}>{msg.text}</pre>
             </div>
           );
         })}
       </div>
 
-      {/* Input box */}
       <div className="inputBox">
         <input
           className="inputBoxText"
